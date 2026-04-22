@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geelong Premium Network</title>
+
+<style>
+body {
+  font-family: -apple-system, Arial;
+  background: linear-gradient(135deg, #0f172a, #111827);
+  padding: 15px;
+  color: #fff;
+}
+
+h2 {
+  text-align: center;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  margin: 8px 0;
+  border-radius: 10px;
+  border: none;
+  font-size: 16px;
+}
+
+button {
+  padding: 12px;
+  margin: 6px 4px;
+  border-radius: 10px;
+  border: none;
+  background: #2563eb;
+  color: #fff;
+  font-weight: bold;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.iconBtn {
+  background: #ef4444;
+}
+
+.saveBtn {
+  background: #10b981;
+}
+
+.section {
+  margin-top: 12px;
+}
+
+.selected {
+  background: #22c55e !important;
+}
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+<h2>🚖 GEELONG PREMIUM NETWORK</h2>
+
+<div>
+<button class="iconBtn" onclick="refreshForm()">🔄</button>
+<button class="saveBtn" onclick="loadLastJob()">⏪ Last Job</button>
+</div>
+</div>
+
+<!-- FORM -->
+<input id="name" placeholder="Passenger Name">
+<input id="phone" type="tel" inputmode="numeric" pattern="[0-9]*" placeholder="Phone Number">
+<input id="pickup" placeholder="Pickup Location">
+<input id="drop" placeholder="Drop Location">
+<input id="passengers" type="tel" inputmode="numeric" pattern="[0-9]*" placeholder="Passengers">
+
+<!-- TIME -->
+<div class="section">
+<h3>Time</h3>
+<button onclick="setTime('Quick')">Quick</button>
+<button onclick="setTime('Ready Now')">Ready Now</button>
+<input id="manualTime" placeholder="Manual Time (optional)">
+<div id="timeSelected">Selected: None</div>
+</div>
+
+<!-- VEHICLE -->
+<div class="section">
+<h3>Vehicle</h3>
+<button id="sedanBtn" onclick="setVehicle('Sedan')">Sedan</button>
+<button id="suvBtn" onclick="setVehicle('SUV')">SUV</button>
+<button id="luxBtn" onclick="setVehicle('Luxury')">Luxury</button>
+<div id="vehicleSelected">Selected: None</div>
+</div>
+
+<!-- PAYMENT -->
+<div class="section">
+<h3>Payment (Select up to 2)</h3>
+
+<button id="cabBtn" onclick="togglePayment('Cabcharge')">Cabcharge</button>
+<button id="cardBtn" onclick="togglePayment('Debit/Credit')">Debit/Credit</button>
+<button id="mptpBtn" onclick="togglePayment('MPTP')">MPTP</button>
+<button id="cashBtn" onclick="togglePayment('Cash')">Cash</button>
+
+<div id="paymentSelected">Selected: None</div>
+</div>
+
+<!-- ACTIONS -->
+<div class="section">
+<button style="width:100%; background:#10b981;" onclick="dispatch()">🚖 DISPATCH</button>
+<button onclick="sendConfirmation()">📩 Send SMS</button>
+</div>
+
+<script>
+
+let jobCount = localStorage.getItem("jobCount");
+jobCount = jobCount ? parseInt(jobCount) : 1000;
+
+let selectedVehicle = "";
+let selectedTime = "";
+let paymentArray = [];
+
+let lastJob = null;
+
+// ===== TIME =====
+function setTime(t) {
+  selectedTime = t;
+  document.getElementById("timeSelected").innerText = "Selected: " + t;
+}
+
+// ===== VEHICLE =====
+function setVehicle(v) {
+  selectedVehicle = v;
+  document.getElementById("vehicleSelected").innerText = "Selected: " + v;
+}
+
+// ===== PAYMENT (MAX 2) =====
+function togglePayment(p) {
+
+  let map = {
+    "Cabcharge": "cabBtn",
+    "Debit/Credit": "cardBtn",
+    "MPTP": "mptpBtn",
+    "Cash": "cashBtn"
+  };
+
+  let btn = document.getElementById(map[p]);
+
+  if (paymentArray.includes(p)) {
+    paymentArray = paymentArray.filter(x => x !== p);
+    btn.classList.remove("selected");
+  } else {
+    if (paymentArray.length < 2) {
+      paymentArray.push(p);
+      btn.classList.add("selected");
+    } else {
+      alert("Only 2 payment methods allowed");
+    }
+  }
+
+  document.getElementById("paymentSelected").innerText =
+    paymentArray.length ? paymentArray.join(", ") : "None";
+}
+
+// ===== DISPATCH =====
+function dispatch() {
+
+  let job = {
+    id: jobCount,
+    name: document.getElementById("name").value,
+    phone: document.getElementById("phone").value,
+    pickup: document.getElementById("pickup").value,
+    drop: document.getElementById("drop").value,
+    passengers: document.getElementById("passengers").value,
+    vehicle: selectedVehicle,
+    payment: paymentArray.join(", "),
+    time: selectedTime,
+    manualTime: document.getElementById("manualTime").value
+  };
+
+  lastJob = job;
+  localStorage.setItem("lastJob", JSON.stringify(job));
+
+  let msg =
+`🚖 JOB-${jobCount}
+👤 ${job.name}
+📞 ${job.phone}
+🚗 ${job.vehicle}
+💳 ${job.payment}
+⏱ ${job.manualTime || job.time}
+📍 ${job.pickup} → ${job.drop}`;
+
+  navigator.clipboard.writeText(msg);
+
+  localStorage.setItem("jobCount", jobCount + 1);
+
+  alert("Job copied ✔");
+
+  window.location.href = "https://chat.whatsapp.com/Fiu6m7Uvlcz0TN49jkV30D";
+}
+
+// ===== SMS =====
+function sendConfirmation() {
+
+  let phone = document.getElementById("phone").value.replace(/\s+/g,'');
+
+  let msg =
+`Hi ${document.getElementById("name").value}
+
+Your Taxi is Confirmed.
+
+Pickup: ${document.getElementById("pickup").value}
+Drop: ${document.getElementById("drop").value}
+
+📞 0450 678 194`;
+
+  window.location.href = "sms:" + phone + "?&body=" + encodeURIComponent(msg);
+}
+
+// ===== REFRESH FORM =====
+function refreshForm() {
+
+  document.getElementById("name").value = "";
+  document.getElementById("phone").value = "";
+  document.getElementById("pickup").value = "";
+  document.getElementById("drop").value = "";
+  document.getElementById("passengers").value = "";
+  document.getElementById("manualTime").value = "";
+
+  selectedVehicle = "";
+  selectedTime = "";
+  paymentArray = [];
+
+  document.getElementById("timeSelected").innerText = "Selected: None";
+  document.getElementById("vehicleSelected").innerText = "Selected: None";
+  document.getElementById("paymentSelected").innerText = "Selected: None";
+}
+
+// ===== LOAD LAST JOB =====
+function loadLastJob() {
+
+  let job = JSON.parse(localStorage.getItem("lastJob"));
+
+  if (!job) {
+    alert("No last job found");
+    return;
+  }
+
+  document.getElementById("name").value = job.name;
+  document.getElementById("phone").value = job.phone;
+  document.getElementById("pickup").value = job.pickup;
+  document.getElementById("drop").value = job.drop;
+  document.getElementById("passengers").value = job.passengers;
+  document.getElementById("manualTime").value = job.manualTime;
+
+  selectedVehicle = job.vehicle;
+  paymentArray = job.payment ? job.payment.split(", ") : [];
+  selectedTime = job.time;
+
+  document.getElementById("vehicleSelected").innerText = "Selected: " + job.vehicle;
+  document.getElementById("paymentSelected").innerText = job.payment;
+  document.getElementById("timeSelected").innerText = "Selected: " + job.time;
+}
+
+</script>
+
+</body>
+</html>
